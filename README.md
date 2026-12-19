@@ -47,7 +47,7 @@ The automatic hook was tested on Claude Code 2.1.319.
 Then, in the repo you want to document:
 
 ```text
-/parallax:setup
+/parallax:init
 ```
 
 Preview the docs at any time. This needs only Python:
@@ -73,7 +73,7 @@ check that needs no AI.
 
 | Skill | Runs | Does |
 |---|---|---|
-| `parallax:setup` | Once, by you | Builds the docs, or ports yours after showing you the mapping. Asks where to host them |
+| `parallax:init` | Once, by you | Builds the docs, or ports yours after showing you the mapping. Asks where to host them |
 | `parallax:sync` | Automatically after code changes | Moves pages to what the code does now, with the smallest edit |
 | `parallax:dive` | When sync doubts something, or when you ask | Sends a read-only diver to ask whether what docs and code agree on looks like a bug. Also the whole-repo health check |
 | `parallax:gap` | When your picture differs from the docs | Reads the code and decides: stale doc, real issue, design flaw, or misunderstanding |
@@ -98,7 +98,7 @@ Up to 0.5.0 parallax also kept tickets. They now belong to
 [meridian](https://github.com/LuCazzola/meridian), a separate plugin for development rules and
 tickets. Parallax works without it: when `gap` or `dive` finds something worth keeping, it files
 it through meridian if the repo has it, and otherwise reports it to you. A repo set up with an
-older parallax keeps its ticket scripts until `meridian:setup` moves them.
+older parallax keeps its ticket scripts until `meridian:init` moves them.
 
 ## Hosting
 

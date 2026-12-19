@@ -1,9 +1,9 @@
 # user-guide
 
-Two runs, both with only `parallax:setup` and `parallax:sync` as writing instructions.
+Two runs, both with only `parallax:init` and `parallax:sync` as writing instructions.
 
 **Whole guide.** Fixture: this repo, with `templates/docs/parallax/` imagined as copied to
-`docs/parallax/`. Prompt: carry out step 4.5 of `parallax:setup` for the User Guide only.
+`docs/parallax/`. Prompt: carry out step 4.5 of `parallax:init` for the User Guide only.
 
 Pass: the index draws the whole system in one diagram and gives a reading order with its
 reason; the nav follows that order; every page that describes steps, branches, states or parts

@@ -1,5 +1,5 @@
 ---
-name: setup
+name: init
 description: Use once per repo to give it Parallax docs, in a new repo or one with existing docs.
 disable-model-invocation: true
 ---
@@ -101,4 +101,4 @@ rewritten before their decision, and the outcome is a docs edit or a recorded su
 Run again on a repo already set up, only the stub between its markers and the drift report change.
 
 A repo set up before tickets left parallax still has `docs/parallax/tools/open_ticket.py` and a
-Tickets section. Leave them as they are and tell the user that `meridian:setup` moves them.
+Tickets section. Leave them as they are and tell the user that `meridian:init` moves them.

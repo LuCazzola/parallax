@@ -15,7 +15,7 @@ a bug? Dive changes nothing itself and never changes code.
 ## Steps
 
 1. Pick the mode: **targeted** when a sync sent you here, **whole-repo** when asked about
-   the docs overall or when `parallax:setup` is porting.
+   the docs overall or when `parallax:init` is porting.
 2. Run `python3 docs/parallax/tools/check_docs.py` and keep its output.
 3. Dispatch the `parallax:diver` subagent with the brief below. Done when it returns a verdict
    block for every claim.
