@@ -88,16 +88,17 @@ Code shows what happens, not why. Every reason in the User Guide is one of:
 
 Moved pages keep their statements, including wrong ones. Run the whole-repo pass of
 `parallax:dive` and bring its drift report to the user, grouped by likely cause. Nothing in it is
-rewritten before their decision, and the outcome is a docs edit or a ticket.
+rewritten before their decision, and the outcome is a docs edit or a recorded suspicion.
 
 ## 8. Finish
 
-1. On GitHub, create the ticket labels with `gh label create --force`: `Prio:CRITICAL`,
-   `Prio:WANTED`, `Prio:MINOR`, `needs-triage`.
-2. Run `python3 docs/parallax/tools/check_docs.py` and the strict build from
+1. Run `python3 docs/parallax/tools/check_docs.py` and the strict build from
    `docs/parallax/pages/agent-guide/testing.md`. Anything still failing belongs in the drift report.
-3. Report what changed, tell the user they can preview with
+2. Report what changed, tell the user they can preview with
    `python3 docs/parallax/tools/serve.py`, then list every inferred reason and ask the user to confirm or correct it.
    For Actions, add that Pages' source must be set to GitHub Actions in the repo's settings.
 
 Run again on a repo already set up, only the stub between its markers and the drift report change.
+
+A repo set up before tickets left parallax still has `docs/parallax/tools/open_ticket.py` and a
+Tickets section. Leave them as they are and tell the user that `meridian:setup` moves them.

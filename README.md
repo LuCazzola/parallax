@@ -64,11 +64,10 @@ Your repo's docs split by who reads them:
 |---|---|---|
 | **User Guide** | People supervising the system | Design decisions and their consequences, so you can check them against your own picture |
 | **Agent Guide** | Agents doing the work | Code map, recipes, testing, glossary |
-| **Tickets** | Both | How tickets work, and the ideas table kept in the repo |
 | **API** | Both | Reference generated from the code |
 
-Plus an MkDocs Material site with a dark mode and colour-coded, zoomable diagrams, a docs check
-that needs no AI, and ticket scripts that work without the plugin.
+Plus an MkDocs Material site with a dark mode and colour-coded, zoomable diagrams, and a docs
+check that needs no AI.
 
 ## The skills
 
@@ -78,7 +77,6 @@ that needs no AI, and ticket scripts that work without the plugin.
 | `parallax:sync` | Automatically after code changes | Moves pages to what the code does now, with the smallest edit |
 | `parallax:dive` | When sync doubts something, or when you ask | Sends a read-only diver to ask whether what docs and code agree on looks like a bug. Also the whole-repo health check |
 | `parallax:gap` | When your picture differs from the docs | Reads the code and decides: stale doc, real issue, design flaw, or misunderstanding |
-| `parallax:ticket` | When something should be kept for later | Files an idea in the repo, or a GitHub issue. Asks first on public repos |
 
 `sync` fires through a hook: when an agent finishes a turn in which code changed, it is sent to
 sync once per change. Every skill except `setup` applies only to repos with `docs/parallax/parallax.toml`,
@@ -87,13 +85,20 @@ so nothing changes anywhere else.
 ## What setup changes in your repo
 
 Everything Parallax builds lives in `docs/parallax/`: the pages, the site config, the scripts and the
-settings. Your repo root stays as it was. Only three things sit outside that folder:
+settings. Your repo root stays as it was. Only two things sit outside that folder:
 
 - A short block in `CLAUDE.md`, between `parallax` markers, so agents without the plugin get the rule
 - `.github/workflows/docs.yml`, if you host with GitHub Actions
-- GitHub labels for tickets
 
 Reasons the agent inferred are marked "Inferred, not confirmed" until you confirm them.
+
+## Tickets moved out
+
+Up to 0.5.0 parallax also kept tickets. They now belong to
+[meridian](https://github.com/LuCazzola/meridian), a separate plugin for development rules and
+tickets. Parallax works without it: when `gap` or `dive` finds something worth keeping, it files
+it through meridian if the repo has it, and otherwise reports it to you. A repo set up with an
+older parallax keeps its ticket scripts until `meridian:setup` moves them.
 
 ## Hosting
 
@@ -105,7 +110,6 @@ Enterprise, so setup warns you first.
 
 - Claude Code
 - Python 3.11+ and `git` (below 3.11 the hook stays silent and the checks don't run)
-- `gh` for GitHub issues (without it you get the ideas table)
 - `uv` is optional and speeds up the first preview; Docker is never required
 
 API reference generation is Python first; other languages are best effort.

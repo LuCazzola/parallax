@@ -24,11 +24,11 @@ a bug? Dive changes nothing itself and never changes code.
 | Verdict | Targeted | Whole-repo |
 |---|---|---|
 | `mismatch` | Return it to sync, which fixes the page toward the code | Goes in the drift report |
-| `agrees-suspect` | Open a ticket through `parallax:ticket` with the `Bug if` and `Confirm` lines; the page stays as it is | Same, after the user's decision on its group |
+| `agrees-suspect` | Record it with the `Bug if` and `Confirm` lines; the page stays as it is | Same, after the user's decision on its group |
 | `agrees-nothing-suspicious` | Report it as "nothing found" | Count only |
 | `cant-tell` | Report what is missing | Goes in the drift report |
 
-A suspicion is a lead: its issue stays `needs-triage` until there is evidence. A page that
+A suspicion is a lead until there is evidence. A page that
 accurately describes a suspected bug is correct and stays as it is, because it describes what
 the code does; it changes when the code does.
 
@@ -47,5 +47,12 @@ top-level code, API stubs, `parallax.toml`, and the stub in `CLAUDE.md`.
 
 Nobody may remember why old code is the way it is, so ask once per group, not per mismatch.
 Group mismatches by likely cause, and for each group give: the cause, the pages, one example,
-and the two decisions to take: update these pages now, and does this deserve a ticket. The
-outcome of a decision is a docs edit or a ticket. Edit pages only after the decision.
+and the two decisions to take: update these pages now, and is this worth recording. The
+outcome of a decision is a docs edit or a recorded suspicion. Edit pages only after the decision.
+
+## Recording a suspicion
+
+Parallax keeps docs; it does not keep tickets. When a step says to record something:
+
+- If `.meridian/meridian.toml` exists, file it with `python3 .meridian/tools/open_ticket.py`, following `.meridian/tickets/README.md`: an issue when something is broken, an idea when nothing is broken yet.
+- Otherwise put it in your reply: where it is, what was observed, and what would confirm it. Say that it is stored nowhere, so the person can keep it their own way.

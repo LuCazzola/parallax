@@ -47,6 +47,5 @@ grep -q 'pull_request' .github/workflows/docs.yml
 python3 - <<'P'
 import tomllib, sys
 cfg = tomllib.load(open("docs/parallax/parallax.toml", "rb"))
-assert cfg["tickets"]["auto_file_issues"] == "private"
 P
 echo "templates ok"
