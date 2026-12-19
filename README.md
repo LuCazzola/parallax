@@ -7,7 +7,6 @@
 > ([Cambridge Dictionary](https://dictionary.cambridge.org/dictionary/english/parallax))
 
 Docs for humans and agents that always follow the code.
-**Website:** <https://lucazzola.github.io/parallax/>
 
 ## Your repo, seen from two positions
 
