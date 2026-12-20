@@ -22,6 +22,7 @@ class CheckDocs(unittest.TestCase):
         dest = self.repo / "docs/parallax/tools/check_docs.py"
         dest.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy(SCRIPT, dest)
+        shutil.copy(SCRIPT.with_name("blocks.py"), dest.with_name("blocks.py"))
 
     def write(self, rel, text):
         path = self.repo / rel

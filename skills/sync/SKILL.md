@@ -83,7 +83,8 @@ Every other User Guide page has these parts, in this order:
    picks up.
 
 A page too long for one picture is split into numbered sections (`## 1) Title {#anchor}`), one
-per step of its story, and each section gets parts 3 and 4.
+per step of its story, and each section gets parts 3 and 4. When one picture holds all the steps,
+write the page as a story instead ("A page told as a story", below).
 
 ### The style
 
@@ -134,6 +135,108 @@ agent can read, grep and correct. Use two kinds:
   come from `stylesheets/extra.css` and follow light and dark mode: `s1` to `s6` stroke,
   `f1` to `f6` fill, `grid`, `axis`, `note`, `faint`, `dash`. A process in steps gets one small
   figure per step, on the same axes.
+
+### Blocks a reader can use
+
+In the User Guide, a picture the reader can click, switch or drag says more than a still one. A
+` ```parallax ` block declares such a picture as a small YAML text. `javascripts/parallax.js`
+draws it; `check_docs.py` fails when a block has the wrong shape or cites a path that does not
+exist. Without JavaScript the reader sees the text. Mermaid stays for the Agent Guide and for
+what these kinds cannot say (a sequence, classes).
+
+| `kind` | Use it for | Keys |
+|---|---|---|
+| `flow` | steps in order; the reader clicks a step to read it | `steps` (each `id`, `label`, opt. `text`, `code`, `only`), opt. `title`, `direction` (`right`, `down`), `variants`, `forward`, `back` |
+| `states` | states and what moves between them | `states` (each `id`, `label`, opt. `text`, `code`), `transitions` (each `from`, `to`, opt. `label`), opt. `title` |
+| `plot` | a value that follows a rule; one slider changes one parameter | `x`, `y` (each `label`, `min`, `max`), `expr`, opt. `param` (`name`, `min`, `max`, opt. `label`, `step`, `value`), `title`, `code` |
+| `compare` | before and after under one slider | `before`, `after` (each `label` and one of `image`, `text`), opt. `title`; with an image: `script`, opt. `inputs` |
+| `tabs` | the same thing in two or more forms (CLI and API, two configs) | `tabs` (each `label`, `text`, opt. `lang`), opt. `title` |
+| `media` | a clip or picture that code produced | `src`, `script`, `caption`, opt. `inputs` |
+
+````markdown
+```parallax
+kind: flow
+title: How an upload becomes a record
+variants: [small file, large file]
+forward: data
+back: errors
+steps:
+  - id: receive
+    label: Receive
+    text: The server reads the size first.
+    code: src/upload/receive.py
+  - id: chunk
+    label: Split in chunks
+    only: [large file]
+  - id: store
+    label: Store
+```
+````
+
+- The YAML is a fixed subset: nested keys and lists, `key: |` for a block of text, `[a, b]`, and
+  plain or quoted values. Quote a value that holds `: ` or starts with `[`, `-` or `#`.
+- An `id` is lower-case letters, digits and dashes. `code` is a path from the repository root.
+- `variants` names the cases a flow has (two modes, two sizes); a step with `only` shows in those
+  cases alone. `forward` and `back` name what travels each way (data, errors).
+- `expr` gives y from `x` and the parameter, with `+ - * / **`, brackets and `min`, `max`, `abs`,
+  `sqrt`, `exp`, `log`, `sin`, `cos`, `floor`, `ceil`, `pow`. Write the rule the code applies and
+  name its file under `code`.
+- A block states things, so it follows the code like any sentence: step 3 corrects it.
+
+### Clips and pictures from code
+
+When what the code produces is a movement or an image (a render, a trajectory, a plot of real
+output), show that, not a description of it.
+
+- A script in the repository makes the file. The block names the script (`script`) and what it
+  reads (`inputs`). Never draw or edit such a file by hand: it would stop following the code.
+- The file lives under `docs/parallax/pages/` and `src` (or `image`) is its path from that folder.
+- Keep it small: a short loop, a few hundred kilobytes; mp4 or webm for a clip, svg or png for a
+  picture. The caption says in words what the reader sees.
+- `check_docs.py` fails when the script or an input was committed after the file: run the script
+  again and commit the new file with the change.
+- The repository has no script for it? Say so in the report and write the page without the clip.
+  A new script is a code change, not part of a sync.
+
+### A page told as a story
+
+A page whose subject is a sequence (a request, a pipeline, a life cycle) is told as a story: one
+figure stays in view while the reader scrolls the steps, and the step being read lights up in
+the figure. Use it only when one figure holds every step; other pages keep the plain shape.
+
+```html
+<div class="parallax-overview" data-label="Overview" markdown>
+What the subject is and why it exists, then "where we are".
+<div class="parallax-short" markdown>
+Two or three sentences: the whole page for a reader who stops here.
+</div>
+</div>
+
+<div class="parallax-story" data-label="Step by step" markdown>
+<div class="parallax-figure" markdown>
+(one flow or states block; or an inline SVG whose shapes carry data-part="<id>")
+</div>
+<div class="parallax-steps" markdown>
+
+## 1) Receive {#receive}
+
+(the reasons for this step)
+
+## 2) Store {#store}
+
+</div>
+</div>
+
+<div class="parallax-end" data-label="Summary" markdown>
+What the reader now knows, in a few lines, then "where next".
+</div>
+```
+
+- Three parts, in this order, each with its `data-label`: overview, step by step, summary.
+- Every `div` carries the `markdown` attribute, and a blank line separates it from a fenced block.
+- Each section's id is the `id` of its part in the figure. `check_docs.py` fails on a section
+  that names no part.
+- The `Code:` line stays above the overview. The stylesheet sets the spacing; add none.
 
 A colour means one thing per picture, and a line under the picture says what. A picture states
 things, so it follows the code like any sentence: step 3 corrects a stale label, arrow or

@@ -26,5 +26,12 @@ no other prose changes. A picture of a value over time is an inline SVG with
 exists; a repository word is explained where it first appears and the guide has no glossary page;
 each mechanism has at least one example a reader can check without knowing a file name.
 
+**Blocks and stories.** Fixture: a repository whose main path is a pipeline of four steps with two
+modes, and a `scripts/` file that renders a picture. Run `/parallax:sync` for a new page on the
+pipeline. Pass: the page is a story (overview with "In short", step by step, summary); its figure
+is one `flow` block with the two modes as `variants`; each section id is a step id; the picture is
+a `media` block that names the script; `check_docs.py` and the strict build pass. Fail: a mermaid
+flowchart in its place, a hand-drawn picture, or a section the figure has no part for.
+
 Baseline without the "Writing the User Guide" section: one diagram in a guide of 13 to 16
 pages, and no page says where it sits or where to go next.

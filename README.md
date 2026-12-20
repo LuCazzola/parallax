@@ -68,6 +68,17 @@ Your repo's docs split by who reads them:
 Plus an MkDocs Material site with a dark mode and colour-coded, zoomable diagrams, and a docs
 check that needs no AI.
 
+The User Guide can show more than text and still pictures. A page declares a block in a few lines
+of YAML, and the site draws it with no library:
+
+- `flow` and `states`: steps or states the reader clicks, with variants to switch between.
+- `plot`: a rule of the code as a curve, with one slider.
+- `compare`: before and after under one slider. `tabs`: the same thing in two forms.
+- `media`: a clip or picture that a script of your repository makes.
+
+A page about a sequence is told as a story: the figure stays in view while you scroll, and the
+step you read lights up. The docs check validates each block and each path it cites.
+
 ## The skills
 
 | Skill | Runs | Does |
