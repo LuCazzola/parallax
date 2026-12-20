@@ -85,6 +85,30 @@ Every other User Guide page has these parts, in this order:
 A page too long for one picture is split into numbered sections (`## 1) Title {#anchor}`), one
 per step of its story, and each section gets parts 3 and 4.
 
+### The style
+
+When `docs/parallax/parallax.toml` says `user_guide_style = "ste100"`, every User Guide page
+follows these rules, except the pages listed under `style_pending`. They are the manner of
+ASD-STE100 (Simplified Technical English). A reader holds a picture built from short, exact
+sentences, and a reader whose first language is not English reads them as well.
+
+- **One fact in each sentence, 20 words at most.** When 20 words cannot hold the fact, write two
+  sentences; never drop the half that did not fit.
+- **Active voice, present tense.** "The loader rejects the file", not "the file is rejected".
+- **One word for one thing.** A name you used stays the same to the end of the guide.
+- **A word of this repository is explained in passing, where it first appears on the page:** "the
+  manifest (the file that lists a rig's joints)". The User Guide has no glossary; the Agent
+  Guide keeps its own.
+- **The page opens with what its subject is and why it exists**, before "where we are".
+- **Examples explain the mechanism.** Give cases a reader can check against their own: "for
+  example, two cases". A dataset, file or function name only illustrates the case. The reader
+  must be able to tell where the system differs from their picture without knowing those names.
+
+`python3 docs/parallax/tools/check_docs.py --style` lists the sentences over 20 words. Run it
+after you write or rewrite a page, and fix what it lists on that page. When you rewrite a page
+that was under `style_pending`, take it off the list. A sentence in a page you did not touch
+stays: the smallest edit still holds.
+
 ## Pictures
 
 People take in a structure faster from a picture, and a picture written as text is one an

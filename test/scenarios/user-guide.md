@@ -21,5 +21,10 @@ parts; the pages on either side have their opening and closing lines rewritten t
 no other prose changes. A picture of a value over time is an inline SVG with
 `class="parallax-fig"`, an `aria-label`, and no path sampled point by point.
 
+**Style.** Fixture: the result of the first run, with `user_guide_style = "ste100"`. Pass:
+`check_docs.py --style` lists no sentence; each page opens with what its subject is and why it
+exists; a repository word is explained where it first appears and the guide has no glossary page;
+each mechanism has at least one example a reader can check without knowing a file name.
+
 Baseline without the "Writing the User Guide" section: one diagram in a guide of 13 to 16
 pages, and no page says where it sits or where to go next.

@@ -1,7 +1,11 @@
 #!/usr/bin/env python3
 """Checks docs against the repo with no model in the loop: paths named in docs exist, User
 Guide pages name their code, API stubs match the packages. A pass means paths match, not that
-what the docs say is right."""
+what the docs say is right.
+
+With --style it lists instead the sentences of more than 20 words in the User Guide pages that
+follow the short-sentence style (`user_guide_style = "ste100"` in parallax.toml, minus the pages
+under `style_pending`). That list is a report for a person or for parallax:dive, not a check."""
 import os
 import re
 import subprocess
@@ -102,6 +106,52 @@ def check_page(page, rel, require_code_line, names):
     return problems
 
 
+MAX_WORDS = 20
+NOT_PROSE = re.compile(r"^\s*(\||#|<|!!!|\?\?\?|Code:|---|===|:::|\[\^)")
+SENTENCE_END = re.compile(r"(?<=[.!?])[\"')\]]*\s+(?=[\"'(\[`*_]*[A-Z0-9])")
+
+
+def paragraphs(page):
+    """(line number, text) of each prose paragraph or list item, outside code fences, tables and HTML."""
+    start, parts = None, []
+    for number, line in list(page_lines(page)) + [(None, "")]:
+        text = line.strip()
+        item = re.match(r"([-*+]|\d+[.)])\s+", text)
+        if not text or NOT_PROSE.match(line) or item:
+            if parts:
+                yield start, " ".join(parts)
+            start, parts = None, []
+            if not item:
+                continue
+            text = text[item.end():]
+        if start is None:
+            start = number
+        parts.append(text)
+
+
+def long_sentences(page, rel):
+    found = []
+    for number, text in paragraphs(page):
+        text = re.sub(r"`[^`]*`", "code", text)                 # a quoted name is one word
+        text = re.sub(r"!?\[([^\]]*)\]\([^)]*\)", r"\1", text)  # a link reads as its text
+        for sentence in SENTENCE_END.split(text):
+            words = [w for w in sentence.split() if re.search(r"\w", w)]
+            if len(words) > MAX_WORDS:
+                found.append(f"{rel}:{number}: {len(words)} words: {' '.join(words[:8])} ...")
+    return found
+
+
+def check_style(cfg):
+    if cfg.get("user_guide_style") != "ste100":
+        return ["parallax.toml: user_guide_style is not \"ste100\": no page claims the short-sentence style"]
+    pending = set(cfg.get("style_pending", []))
+    found = []
+    for page in sorted((PAGES / "user-guide").rglob("*.md")):
+        if page.relative_to(PAGES).as_posix() not in pending:
+            found += long_sentences(page, page.relative_to(REPO))
+    return found
+
+
 def packages(root):
     return {".".join(p.parent.relative_to(root).parts): p.parent for p in root.rglob("__init__.py")
             if not is_ignored_dir(p.parent.relative_to(root))}
@@ -135,6 +185,10 @@ def check_api_stubs(cfg):
 
 def main():
     cfg = load_config()
+    if "--style" in sys.argv[1:]:
+        found = check_style(cfg)
+        print("\n".join(found) or "style report: no sentence over 20 words")
+        return 1 if found else 0
     guide = PAGES / "user-guide"
     names = repo_filenames()
     problems = []

@@ -192,6 +192,43 @@ class CheckDocs(unittest.TestCase):
         out = self.run_check()
         self.assertNotIn("site-packages", out.stdout)
 
+    LONG = ("The loader reads the file and then it checks the header and then it builds the index "
+            "so that every later step can find a record without reading the whole file again.")
+
+    def run_style(self):
+        return subprocess.run([sys.executable, "docs/parallax/tools/check_docs.py", "--style"], cwd=self.repo,
+                              capture_output=True, text=True)
+
+    def style_page(self, text, toml='source_roots = ["src"]\nuser_guide_style = "ste100"\n'):
+        self.write("docs/parallax/parallax.toml", toml)
+        self.write("docs/parallax/pages/user-guide/loader.md", "# Loader\n\nCode: `src/pkg/core.py`\n\n" + text)
+
+    def test_style_report_names_a_sentence_over_20_words(self):
+        self.style_page(f"The loader reads one file. {self.LONG}\n")
+        out = self.run_style()
+        self.assertEqual(out.returncode, 1)
+        self.assertIn("user-guide/loader.md:5: 32 words: The loader reads the file and then it", out.stdout)
+        self.assertEqual(len(out.stdout.strip().splitlines()), 1)
+
+    def test_style_report_passes_short_sentences_and_skips_what_is_not_prose(self):
+        self.style_page("The loader reads one file. It keeps `a very long name that is code and counts as one word`.\n\n"
+                        "| " + self.LONG + " |\n\n```text\n" + self.LONG + "\n```\n\n"
+                        "- A list item is its own sentence.\n- So is this one, and each stays short enough to pass.\n")
+        out = self.run_style()
+        self.assertEqual((out.returncode, out.stdout.strip()), (0, "style report: no sentence over 20 words"))
+
+    def test_style_report_skips_pending_pages(self):
+        self.style_page(self.LONG + "\n", 'user_guide_style = "ste100"\nstyle_pending = ["user-guide/loader.md"]\n')
+        self.assertEqual(self.run_style().returncode, 0)
+
+    def test_style_report_says_when_no_page_claims_the_style(self):
+        self.style_page(self.LONG + "\n", 'user_guide_style = "free"\n')
+        self.assertIn("no page claims", self.run_style().stdout)
+
+    def test_a_long_sentence_does_not_fail_the_docs_check(self):
+        self.style_page(self.LONG + "\n")
+        self.assert_clean()
+
     def test_malformed_toml_reports_clearly(self):
         self.write("docs/parallax/parallax.toml", "= nonsense [\n")
         self.assert_flags("parallax.toml")

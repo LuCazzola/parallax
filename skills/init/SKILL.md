@@ -29,6 +29,12 @@ Ask all of these in one message, and wait for the answers.
   publishes to Pages, warn that one repo has one Pages site, so side by side needs local or
   elsewhere hosting.
 
+- **The style of the User Guide.** Short sentences in the manner of ASD-STE100 (recommended, the
+  default): one fact in each sentence, 20 words at most, active voice, one word for one thing, a
+  repository word explained where it first appears, and examples a reader can check. Or free prose.
+  Say what the choice does: with the style, `parallax:sync` writes every new page that way and
+  `parallax:dive` reports sentences over 20 words.
+
 On abort, stop with the working tree unchanged.
 
 For side by side, if the existing site builds from `docs/`, it will also publish `docs/parallax/`.
@@ -47,7 +53,9 @@ in `.github/workflows/`, and the stub in `CLAUDE.md`.
 
 1. Copy `templates/docs/parallax/` into the repo. Fill `{{site_name}}` (the existing site's name, if
    there is one), `{{repo_url}}` (drop the line if there is no remote), `{{source_root}}`. Set `ignore` in `docs/parallax/parallax.toml` to the
-   generated files you found.
+   generated files you found, and `user_guide_style` to the answer (`"ste100"` or `"free"`). Ported
+   pages that do not follow the style yet go under `style_pending`; they leave the list one by one
+   as they are rewritten, never in bulk.
 2. Hosting: Actions copies `templates/.github/workflows/docs.yml`, filling `{{default_branch}}`; if
    that file exists, ask for another name rather than replacing it. Local relies on
    `docs/parallax/tools/serve.py`. Elsewhere records the target and the build command in `testing.md`.

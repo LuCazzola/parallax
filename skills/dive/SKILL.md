@@ -16,7 +16,9 @@ a bug? Dive changes nothing itself and never changes code.
 
 1. Pick the mode: **targeted** when a sync sent you here, **whole-repo** when asked about
    the docs overall or when `parallax:init` is porting.
-2. Run `python3 docs/parallax/tools/check_docs.py` and keep its output.
+2. Run `python3 docs/parallax/tools/check_docs.py` and keep its output. When `parallax.toml` says
+   `user_guide_style = "ste100"`, also run it with `--style`: each line it prints is a sentence
+   over 20 words on a page that claims the style.
 3. Dispatch the `parallax:diver` subagent with the brief below. Done when it returns a verdict
    block for every claim.
 4. Act on the verdicts:
@@ -42,6 +44,10 @@ picture is a statement too.
 diver per section of the docs so each stays focused. Also ask it to check the structure:
 sections grouped by meaning, each index saying why the section exists, the map covering the
 top-level code, API stubs, `parallax.toml`, and the stub in `CLAUDE.md`.
+
+**Style findings** are not verdicts on a claim: the sentence may be true. Targeted: return those
+on the touched pages to sync, which splits each sentence and keeps every fact. Whole-repo: they
+go in the drift report as one group, "sentences over 20 words", with the pages and the count.
 
 ## Drift report (whole-repo)
 
