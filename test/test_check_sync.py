@@ -39,10 +39,11 @@ class Hook(unittest.TestCase):
         self.git("add", "-A")
         self.git("commit", "-q", "-m", msg)
 
-    def run_hook(self, event, cwd=None, session="s1", active=False, stdin=None):
+    def run_hook(self, event, cwd=None, session="s1", active=False, stdin=None, **extra_env):
         payload = stdin if stdin is not None else json.dumps(
             {"cwd": str(cwd or self.repo), "session_id": session, "stop_hook_active": active})
-        env = {**os.environ, "CLAUDE_PLUGIN_DATA": str(self.data)}
+        env = {k: v for k, v in os.environ.items() if k not in ("PULSAR_CAN", "CLAUDE_CODE_ENTRYPOINT")}
+        env.update(CLAUDE_PLUGIN_DATA=str(self.data), **extra_env)
         out = subprocess.run([sys.executable, str(SCRIPT), event], input=payload, env=env,
                              capture_output=True, text=True)
         self.assertEqual(out.returncode, 0, out.stderr)
@@ -143,6 +144,60 @@ class Hook(unittest.TestCase):
         self.assertIn("lib/new.py", reason)
         self.assertIn("tools/t.py", reason)
         self.assertNotIn("src/a.py", reason)
+
+    def test_code_committed_with_its_docs_is_silent(self):
+        self.run_hook("session-start")
+        self.write("src/a.py", "a = 2\n")
+        self.write("docs/index.md", "# a is 2\n")
+        self.commit("change with docs")
+        self.assertIsNone(self.run_hook("stop"))
+
+    def test_code_and_docs_in_separate_commits_of_one_turn_are_silent(self):
+        self.run_hook("session-start")
+        self.write("src/a.py", "a = 2\n")
+        self.commit("code")
+        self.write("CLAUDE.md", "a is 2\n")
+        self.commit("docs")
+        self.assertIsNone(self.run_hook("stop"))
+
+    def test_code_edited_with_its_docs_in_the_working_tree_is_silent(self):
+        self.run_hook("session-start")
+        self.write("src/a.py", "a = 2\n")
+        self.write("docs/index.md", "# a is 2\n")
+        self.assertIsNone(self.run_hook("stop"))
+
+    def test_docs_touched_in_an_earlier_turn_do_not_cover_a_later_code_change(self):
+        self.run_hook("session-start")
+        self.write("src/a.py", "a = 2\n")
+        self.write("docs/index.md", "# a is 2\n")
+        self.assertIsNone(self.run_hook("stop"))
+        self.write("src/a.py", "a = 3\n")
+        self.assertIn("src/a.py", self.run_hook("stop"))
+
+    def test_a_scheduled_agent_session_is_never_interrupted(self):
+        self.run_hook("session-start", PULSAR_CAN="code")
+        self.write("src/a.py", "a = 2\n")
+        self.commit("change")
+        self.assertIsNone(self.run_hook("stop", PULSAR_CAN="code"))
+
+    def test_a_headless_session_is_never_interrupted(self):
+        self.run_hook("session-start", CLAUDE_CODE_ENTRYPOINT="sdk-cli")
+        self.write("src/a.py", "a = 2\n")
+        self.assertIsNone(self.run_hook("stop", CLAUDE_CODE_ENTRYPOINT="sdk-cli"))
+
+    def test_an_interactive_session_is_still_reminded(self):
+        self.run_hook("session-start", CLAUDE_CODE_ENTRYPOINT="cli")
+        self.write("src/a.py", "a = 2\n")
+        self.assertIn("src/a.py", self.run_hook("stop", CLAUDE_CODE_ENTRYPOINT="cli"))
+
+    def test_state_written_by_an_older_hook_still_reads(self):
+        self.run_hook("session-start")
+        state = next((self.data / "sessions").iterdir())
+        old = json.loads(state.read_text())
+        del old["docs"]
+        state.write_text(json.dumps(old))
+        self.write("src/a.py", "a = 2\n")
+        self.assertIn("src/a.py", self.run_hook("stop"))
 
     def test_commit_of_code_blocks(self):
         self.run_hook("session-start")

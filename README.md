@@ -78,7 +78,10 @@ check that needs no AI.
 | `parallax:gap` | When your picture differs from the docs | Reads the code and decides: stale doc, real issue, design flaw, or misunderstanding |
 
 `sync` fires through a hook: when an agent finishes a turn in which code changed, it is sent to
-sync once per change. Every skill except `setup` applies only to repos with `docs/parallax/parallax.toml`,
+sync once per change. The hook says nothing when the docs changed with the code, and nothing in a
+session nobody watches (`claude -p`, a scheduled agent): there the agent's own instructions run the
+sync, and a reminder would replace the session's last message. What counts as code is every tracked
+file outside `docs/`, plus new files under a source root; the `code` key of `parallax.toml` narrows it. Every skill except `setup` applies only to repos with `docs/parallax/parallax.toml`,
 so nothing changes anywhere else.
 
 ## What setup changes in your repo

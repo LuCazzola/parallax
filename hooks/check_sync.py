@@ -1,6 +1,10 @@
 #!/usr/bin/env python3
 """Sends the agent to parallax:sync once per code change. Compares repo state, not tool
-calls, so edits made through Bash count. Any error exits 0: a hook must never trap the agent."""
+calls, so edits made through Bash count. Any error exits 0: a hook must never trap the agent.
+
+It says nothing when the docs moved with the code (docs/ or CLAUDE.md changed in the same
+commits or the same working-tree change), and nothing in a session nobody watches: there the
+answer to the hook would replace the session's own last message, which is its report."""
 import fnmatch
 import hashlib
 import json
@@ -16,6 +20,7 @@ STALE_S = 24 * 3600
 DELETED = "deleted"
 MARKER = "docs/parallax/parallax.toml"
 NOT_CODE = {"CLAUDE.md", "AGENTS.md", "README.md", "mkdocs.yml"}
+DOCS = ("docs/", "CLAUDE.md")  # a change here, made with the code, is the sync
 # Whoever wrote these commits, the docs were not this agent's to follow.
 FOREIGN_MOVES = ("checkout:", "rebase", "pull", "merge")
 
@@ -61,11 +66,22 @@ def is_code(path, cfg, tracked=True):
     return tracked or under(path, cfg.get("source_roots", []))
 
 
+def is_docs(path):
+    return path.startswith(DOCS[0]) or path == DOCS[1]
+
+
+def unattended():
+    """A headless session (`claude -p`, the SDK) or a scheduled agent: nobody reads a reminder
+    there, and the agent's own instructions make it update the docs and report that."""
+    return bool(os.environ.get("PULSAR_CAN")) or os.environ.get("CLAUDE_CODE_ENTRYPOINT", "").startswith("sdk")
+
+
 def current_head(root):
     return git(root, "rev-parse", "-q", "--verify", "HEAD", check=False).strip()
 
 
-def dirty_paths(root, cfg):
+def dirty_paths(root, cfg, docs=False):
+    """The changed paths of the working tree that are code; with `docs`, those that are docs."""
     fields = git(root, "status", "--porcelain", "-z", "--untracked-files=all").split("\0")
     paths, i = [], 0
     while i < len(fields) and fields[i]:
@@ -76,6 +92,8 @@ def dirty_paths(root, cfg):
         if "R" in status or "C" in status:  # the original path follows as its own field
             paths.append((fields[i], tracked))
             i += 1
+    if docs:
+        return sorted(p for p, _ in paths if is_docs(p))
     return sorted(p for p, tracked in paths if is_code(p, cfg, tracked))
 
 
@@ -87,10 +105,9 @@ def file_hash(root, path):
         return hashlib.file_digest(f, "sha256").hexdigest()
 
 
-def committed_code_paths(root, old, new, cfg):
+def committed_paths(root, old, new):
     base = old or git(root, "hash-object", "-t", "tree", os.devnull).strip()
-    names = git(root, "diff", "--name-only", "-z", base, new).split("\0")
-    return [p for p in names if p and is_code(p, cfg)]
+    return [p for p in git(root, "diff", "--name-only", "-z", base, new).split("\0") if p]
 
 
 def state_path(session_id, root):
@@ -99,9 +116,9 @@ def state_path(session_id, root):
     return Path(os.environ["CLAUDE_PLUGIN_DATA"], "sessions", f"{safe}-{digest}.json")
 
 
-def save_state(path, head, worktree):
+def save_state(path, head, worktree, docs):
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps({"head": head, "worktree": worktree}))
+    path.write_text(json.dumps({"head": head, "worktree": worktree, "docs": docs}))
 
 
 def remove_stale(path):
@@ -127,25 +144,29 @@ def stop(data, root, cfg, state_file):
     head = current_head(root)
     dirty = dirty_paths(root, cfg)
     worktree = {p: file_hash(root, p) for p in dirty}
+    docs = {p: file_hash(root, p) for p in dirty_paths(root, cfg, docs=True)}
     if data.get("stop_hook_active"):
-        save_state(state_file, head, worktree)  # what sync did is not a new change
+        save_state(state_file, head, worktree, docs)  # what sync did is not a new change
         return
     if not state_file.is_file():
-        save_state(state_file, head, worktree)
+        save_state(state_file, head, worktree, docs)
         return
     state = json.loads(state_file.read_text())
     seen = state["worktree"]
+    seen_docs = state.get("docs", {})
     old = state["head"]
     changed = {p for p, h in worktree.items() if seen.get(p) != h}
+    docs_moved = any(seen_docs.get(p) != h for p, h in docs.items())
     moved = bool(head) and head != old
     if not (moved and last_move(root).startswith(FOREIGN_MOVES)):
         changed |= {p for p, h in seen.items() if p not in worktree and file_hash(root, p) != h}
         if moved:
             base = merge_base(root, old, head) if old else old
-            changed |= {p for p in committed_code_paths(root, base, head, cfg)
-                        if seen.get(p) != file_hash(root, p)}
-    save_state(state_file, head, worktree)
-    if changed:
+            committed = committed_paths(root, base, head)
+            changed |= {p for p in committed if is_code(p, cfg) and seen.get(p) != file_hash(root, p)}
+            docs_moved = docs_moved or any(is_docs(p) and seen_docs.get(p) != file_hash(root, p) for p in committed)
+    save_state(state_file, head, worktree, docs)
+    if changed and not docs_moved and not unattended():
         # Not {"decision": "block"}: that shows the user a "hook error".
         print(json.dumps({"hookSpecificOutput": {"hookEventName": "Stop",
                                                  "additionalContext": reason(changed)}}))
@@ -159,8 +180,8 @@ def merge_base(root, old, new):
 def session_start(data, root, cfg, state_file):
     if data.get("source") == "compact":  # same session continuing: keep what it has not synced
         return
-    dirty = dirty_paths(root, cfg)
-    save_state(state_file, current_head(root), {p: file_hash(root, p) for p in dirty})
+    save_state(state_file, current_head(root), {p: file_hash(root, p) for p in dirty_paths(root, cfg)},
+               {p: file_hash(root, p) for p in dirty_paths(root, cfg, docs=True)})
 
 
 def main():
