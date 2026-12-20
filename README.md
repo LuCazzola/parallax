@@ -143,6 +143,11 @@ bash test/test_templates.sh          # needs Docker, for this repo's tests only
 
 `test/scenarios/` holds the pressure scenarios used to prove each skill against a baseline.
 
+After a change to a file under `templates/`, run `python3 scripts/compare.py --record`: it stores
+the hashes of this version's templates in `templates.lock.json`, which `init` uses to tell a file
+nobody changed from one the user changed. A test fails when the lock is behind. `CHANGELOG.md`
+has what changed in each release.
+
 ## License
 
 MIT
