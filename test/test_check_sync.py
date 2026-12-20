@@ -23,7 +23,7 @@ class Hook(unittest.TestCase):
         self.git("config", "user.name", "t")
         self.write("src/a.py", "a = 1\n")
         self.write("docs/index.md", "# hi\n")
-        self.write("docs/parallax/parallax.toml", 'ignore = ["*.lock"]\n')
+        self.write("docs/parallax/parallax.toml", 'source_roots = ["src"]\nignore = ["*.lock"]\n')
         self.commit("init")
 
     def git(self, *args, cwd=None):
@@ -106,6 +106,43 @@ class Hook(unittest.TestCase):
         self.run_hook("session-start")
         self.write("deps.lock", "x\n")
         self.assertIsNone(self.run_hook("stop"))
+
+    def test_an_untracked_note_outside_the_source_roots_is_not_code(self):
+        self.run_hook("session-start")
+        self.write("brief-12.md", "notes\n")
+        self.write("scratch/probe.py", "x\n")
+        self.assertIsNone(self.run_hook("stop"))
+
+    def test_a_tracked_file_outside_the_source_roots_is_code(self):
+        self.write("scripts/run.sh", "echo 1\n")
+        self.commit("script")
+        self.run_hook("session-start")
+        self.write("scripts/run.sh", "echo 2\n")
+        self.assertIn("scripts/run.sh", self.run_hook("stop"))
+
+    def test_a_new_file_becomes_code_once_it_is_committed(self):
+        self.run_hook("session-start")
+        self.write("scripts/new.sh", "echo 1\n")
+        self.assertIsNone(self.run_hook("stop"))
+        self.commit("add script")
+        self.assertIn("scripts/new.sh", self.run_hook("stop"))
+
+    def test_code_globs_decide_alone_when_given(self):
+        self.write("docs/parallax/parallax.toml", 'source_roots = ["src"]\ncode = ["lib", "tools/*.py"]\n')
+        self.write("lib/x.py", "x\n")
+        self.write("tools/t.py", "x\n")
+        self.write("tools/t.txt", "x\n")
+        self.commit("config")
+        self.run_hook("session-start")
+        self.write("src/a.py", "a = 2\n")          # tracked, but not named by `code`
+        self.write("tools/t.txt", "y\n")
+        self.assertIsNone(self.run_hook("stop"))
+        self.write("lib/new.py", "x\n")            # untracked, named by `code`
+        self.write("tools/t.py", "y\n")
+        reason = self.run_hook("stop")
+        self.assertIn("lib/new.py", reason)
+        self.assertIn("tools/t.py", reason)
+        self.assertNotIn("src/a.py", reason)
 
     def test_commit_of_code_blocks(self):
         self.run_hook("session-start")
@@ -230,7 +267,7 @@ class Hook(unittest.TestCase):
         with tempfile.TemporaryDirectory() as empty:
             self.git("init", "-q", cwd=empty)
             Path(empty, "docs/parallax").mkdir(parents=True)
-            Path(empty, "docs/parallax/parallax.toml").write_text("")
+            Path(empty, "docs/parallax/parallax.toml").write_text('source_roots = ["."]\n')
             self.run_hook("session-start", cwd=empty)
             Path(empty, "x.py").write_text("x\n")
             self.assertIn("x.py", self.run_hook("stop", cwd=empty))

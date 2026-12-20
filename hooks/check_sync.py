@@ -42,11 +42,23 @@ def load_config(root):
         return tomllib.load(f)
 
 
-def is_code(path, cfg):
+def under(path, patterns):
+    """True when a pattern names the path: a glob over the whole path, or a folder above it."""
+    return any(fnmatch.fnmatch(path, p) or p.strip("/") in ("", ".") or path.startswith(p.strip("/") + "/")
+               for p in patterns)
+
+
+def is_code(path, cfg, tracked=True):
+    """What the docs must follow. With `code` globs in parallax.toml, only those paths. Without
+    them, every tracked file outside docs/, and a new file only under a source root: a working
+    note left at the top of the working copy is not code."""
     if path.startswith("docs/") or path in NOT_CODE:
         return False
-    return not any(fnmatch.fnmatch(path, g) or fnmatch.fnmatch(Path(path).name, g)
-                   for g in cfg.get("ignore", []))
+    if any(fnmatch.fnmatch(path, g) or fnmatch.fnmatch(Path(path).name, g) for g in cfg.get("ignore", [])):
+        return False
+    if cfg.get("code"):
+        return under(path, cfg["code"])
+    return tracked or under(path, cfg.get("source_roots", []))
 
 
 def current_head(root):
@@ -58,12 +70,13 @@ def dirty_paths(root, cfg):
     paths, i = [], 0
     while i < len(fields) and fields[i]:
         status, path = fields[i][:2], fields[i][3:]
-        paths.append(path)
+        tracked = status != "??"
+        paths.append((path, tracked))
         i += 1
         if "R" in status or "C" in status:  # the original path follows as its own field
-            paths.append(fields[i])
+            paths.append((fields[i], tracked))
             i += 1
-    return sorted(p for p in paths if is_code(p, cfg))
+    return sorted(p for p, tracked in paths if is_code(p, cfg, tracked))
 
 
 def file_hash(root, path):

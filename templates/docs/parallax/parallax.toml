@@ -1,2 +1,6 @@
 source_roots = ["{{source_root}}"]   # where packages live, for API stubs
 ignore = ["*.log", "*.lock"]         # generated files: these do not count as code for the sync hook
+# What the sync hook takes for code. Without this key: every tracked file outside docs/, and a new
+# (untracked) file only under a source root, so a working note at the top of the working copy
+# asks for no sync. With it: only these paths, as globs or folders from the repository root.
+# code = ["src", "scripts/*.py"]
