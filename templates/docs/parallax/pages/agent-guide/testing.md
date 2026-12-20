@@ -25,5 +25,7 @@ python3 docs/parallax/tools/serve.py
 ```
 
 Then open <http://127.0.0.1:8000>. It reloads as pages change. It needs only Python: the first run
-without `uv` sets up the tools in a private folder, ignored by git. Versions are pinned in
+without `uv` sets up the tools in a private folder, ignored by git. With `uv`, its tool folder is
+`docs/parallax/.uv-tools`, also ignored, unless `UV_TOOL_DIR` is set: nothing is written outside
+the repository but uv's cache. Versions are pinned in
 `docs/parallax/requirements.txt`, the one place to change them.

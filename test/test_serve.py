@@ -30,8 +30,9 @@ class Serve(unittest.TestCase):
         path.write_text(FAKE)
         path.chmod(path.stat().st_mode | stat.S_IXUSR)
 
-    def run_script(self, *args, cwd=None):
-        env = {**os.environ, "PATH": f"{self.bin}:/usr/bin:/bin", "TOOL_LOG": str(self.log)}
+    def run_script(self, *args, cwd=None, **extra_env):
+        env = {k: v for k, v in os.environ.items() if k != "UV_TOOL_DIR"}
+        env.update(PATH=f"{self.bin}:/usr/bin:/bin", TOOL_LOG=str(self.log), **extra_env)
         return subprocess.run([sys.executable, str(self.parallax / "tools/serve.py"), *args],
                               cwd=cwd or self.root / "repo", env=env, capture_output=True, text=True)
 
@@ -83,6 +84,23 @@ class Serve(unittest.TestCase):
         (self.parallax / "requirements.txt").write_text("# changed\n")
         self.run_script()
         self.assertFalse((self.parallax / ".venv/bin/mkdocs").exists())
+
+    def fake_uvx_that_logs_its_tool_folder(self):
+        (self.bin / "uvx").write_text('#!/bin/sh\nprintf "tools=%s\\n" "$UV_TOOL_DIR" >> "$TOOL_LOG"\n')
+        (self.bin / "uvx").chmod(0o755)
+
+    def test_uvx_gets_a_tool_folder_inside_the_docs_folder(self):
+        self.fake_uvx_that_logs_its_tool_folder()
+        self.run_script("--build")
+        self.assertIn(f"tools={self.parallax / '.uv-tools'}\n", self.calls())
+
+    def test_a_tool_folder_the_caller_set_is_kept(self):
+        self.fake_uvx_that_logs_its_tool_folder()
+        self.run_script("--build", UV_TOOL_DIR="/elsewhere/tools")
+        self.assertIn("tools=/elsewhere/tools\n", self.calls())
+
+    def test_the_tool_folder_is_ignored_by_git(self):
+        self.assertIn(".uv-tools/", (TEMPLATE / ".gitignore").read_text().split())
 
     def test_failure_exit_code_is_passed_on(self):
         (self.bin / "uvx").write_text("#!/bin/sh\nexit 3\n")
