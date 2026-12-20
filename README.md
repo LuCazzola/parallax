@@ -79,6 +79,13 @@ of YAML, and the site draws it with no library:
 A page about a sequence is told as a story: the figure stays in view while you scroll, and the
 step you read lights up. The docs check validates each block and each path it cites.
 
+## After a plugin update
+
+Run `/parallax:init` again in a repository that has the docs. It compares each installed file with
+the plugin's templates and shows three lists: the same, changed by you, new or changed in the
+templates. It replaces only what you accept, shows a diff for a file you changed, and lists the
+pages that fall short of the current writing rules. No page is rewritten before you decide.
+
 ## The skills
 
 | Skill | Runs | Does |

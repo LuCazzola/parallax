@@ -1,6 +1,6 @@
 ---
 name: init
-description: Use once per repo to give it Parallax docs, in a new repo or one with existing docs.
+description: Use to give a repo Parallax docs, in a new repo or one with existing docs, and again after a plugin update to bring a repo that has them up to date.
 disable-model-invocation: true
 ---
 
@@ -8,6 +8,9 @@ disable-model-invocation: true
 
 **The code is the oracle, docs follow, and neither implies correctness.** Setup never changes
 code. Templates are in `templates/`, two levels above this skill's base directory.
+
+If `docs/parallax/parallax.toml` exists, the repo is already set up: do "Update" at the end of
+this file, and none of steps 1 to 8.
 
 ## 1. Look
 
@@ -105,8 +108,44 @@ rewritten before their decision, and the outcome is a docs edit or a recorded su
 2. Report what changed, tell the user they can preview with
    `python3 docs/parallax/tools/serve.py`, then list every inferred reason and ask the user to confirm or correct it.
    For Actions, add that Pages' source must be set to GitHub Actions in the repo's settings.
-
-Run again on a repo already set up, only the stub between its markers and the drift report change.
+3. Record the plugin version: `python3 <plugin>/scripts/compare.py --stamp`, where `<plugin>` is
+   two levels above this skill's base directory. It writes `version` into `parallax.toml`.
 
 A repo set up before tickets left parallax still has `docs/parallax/tools/open_ticket.py` and a
 Tickets section. Leave them as they are and tell the user that `meridian:init` moves them.
+
+## Update
+
+For a repo that already has `docs/parallax/parallax.toml`. Nothing changes before the user says
+yes to it. `<plugin>` is two levels above this skill's base directory.
+
+1. **Compare.** Run `python3 <plugin>/scripts/compare.py`. It prints the version that set up the
+   repo, the plugin's version, and one line per installed file:
+
+   | State | Meaning | What to propose |
+   |---|---|---|
+   | `same`, `absent` | The template, or an optional file the repo does not use | Nothing |
+   | `new` | The template has it, the repo does not | Add it |
+   | `update` | The file is an earlier release's template; nobody changed it | Replace it |
+   | `yours` | The user changed it; the template did not change | Leave it |
+   | `changed` | The user changed it and the template changed too | Show `--diff <path>`, then ask |
+
+   It also lists the lines `mkdocs.yml` lacks and the keys `parallax.toml` lacks. Those two files
+   hold the repo's own nav and settings: add what is missing by hand, reading the template around
+   each line, and never replace the file.
+2. **Show three lists and ask once:** the same; changed by the user; new or changed in the
+   templates. For each `changed` file show the diff and say what the user's change does. Say what
+   each new piece brings in one line. The style key is a question, the one in step 2 of setup:
+   with `"ste100"`, every existing User Guide page goes under `style_pending`.
+3. **Apply what the user accepts:** `python3 <plugin>/scripts/compare.py --apply <path>…`. It
+   keeps the values setup filled in (the branch in the workflow). For a `changed` file the user
+   wants, merge their change into the new template by hand and show the result.
+4. **Check the pages against the current writing rules** in `parallax:sync`: the parts of a User
+   Guide page, the picture rules, and the style when the repo follows it
+   (`python3 docs/parallax/tools/check_docs.py --style`). Bring one list to the user, as the drift
+   report does: each page that falls short and what it lacks. No page is rewritten before the
+   user decides; a page they defer stays as it is.
+5. **Finish.** Run `python3 docs/parallax/tools/check_docs.py` and the strict build. A check that
+   is stricter than before can fail on pages that passed: list those failures, do not hide them.
+   Then `python3 <plugin>/scripts/compare.py --stamp` sets `version`. Report what changed, what
+   the user left, and what is still open.
