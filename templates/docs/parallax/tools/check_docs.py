@@ -2,7 +2,9 @@
 """Checks docs against the repo with no model in the loop: paths named in docs exist, User
 Guide pages name their code, API stubs match the packages. A pass means paths match, not that
 what the docs say is right."""
+import os
 import re
+import subprocess
 import sys
 import tomllib
 from pathlib import Path
@@ -31,7 +33,33 @@ def is_ignored_dir(path):
     return any(part.startswith(".") or part in NOT_SOURCE for part in path.parts)
 
 
+def git_files():
+    """The files a clean clone would hold: tracked, or new and not ignored. None outside git.
+    A file only git-ignored folders hold (a built corpus, a cache) is not among them, so the
+    check says the same in a working copy and in CI."""
+    out = subprocess.run(["git", "-C", str(REPO), "ls-files", "-z", "--cached", "--others", "--exclude-standard"],
+                         capture_output=True, text=True)
+    if out.returncode != 0:
+        return None
+    files = {p for p in out.stdout.split("\0") if p}
+    return files | {parent.as_posix() for p in files for parent in Path(p).parents} - {"."}
+
+
+KNOWN = git_files()
+
+
+def exists(path):
+    """On disk, and in git's view of the repository when there is one."""
+    if not path.exists():
+        return False
+    rel = os.path.relpath(path, REPO)
+    return KNOWN is None or rel == "." or rel.startswith("..") or Path(rel).as_posix() in KNOWN
+
+
 def repo_filenames():
+    """The names a bare file name in a page may refer to."""
+    if KNOWN is not None:
+        return {Path(p).name for p in KNOWN}
     return {p.name for p in REPO.rglob("*") if not is_ignored_dir(p.relative_to(REPO))}
 
 
@@ -46,7 +74,7 @@ def looks_like_path(token):
 
 
 def path_exists(token, roots, names):
-    return ("/" not in token and token in names) or any((root / token).exists() for root in roots)
+    return ("/" not in token and token in names) or any(exists(root / token) for root in roots)
 
 
 def page_lines(page):
@@ -65,7 +93,7 @@ def check_page(page, rel, require_code_line, names):
         if code_line:
             has_code_line = True
             tokens = [t.strip(" `") for t in code_line.group(1).split(",")]
-            problems += [f"{rel}:{number}: missing path {t}" for t in tokens if not (REPO / t).exists()]
+            problems += [f"{rel}:{number}: missing path {t}" for t in tokens if not exists(REPO / t)]
             continue
         problems += [f"{rel}:{number}: missing path {t}" for t in INLINE.findall(line)
                      if looks_like_path(t) and not path_exists(t, (REPO, PAGES, page.parent), names)]

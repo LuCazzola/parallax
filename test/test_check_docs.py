@@ -137,6 +137,40 @@ class CheckDocs(unittest.TestCase):
         self.write("docs/parallax/pages/index.md", "`core.py`\n")
         self.assert_clean()
 
+    def git(self, *args):
+        subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *args], cwd=self.repo, check=True, capture_output=True)
+
+    def test_a_bare_name_only_an_ignored_file_holds_fails_as_in_a_clean_clone(self):
+        self.write(".gitignore", "data/\n")
+        self.write("data/built/report.json", "{}")
+        self.write("docs/parallax/pages/index.md", "# Home\n\nThe build writes `report.json`.\n")
+        self.git("init", "-q")
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", "init")
+        self.assert_flags("index.md:3", "report.json")
+
+    def test_a_path_into_an_ignored_folder_fails_as_in_a_clean_clone(self):
+        self.write(".gitignore", "data/\n")
+        self.write("data/built/report.json", "{}")
+        self.write("docs/parallax/pages/index.md", "# Home\n\nSee `data/built/report.json`.\n")
+        self.git("init", "-q")
+        self.assert_flags("index.md:3", "data/built/report.json")
+
+    def test_a_new_file_not_yet_added_passes_in_git(self):
+        self.git("init", "-q")
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", "init")
+        self.write("src/pkg/fresh.py", "x = 1\n")
+        self.write("docs/parallax/pages/index.md", "# Home\n\nSee `src/pkg/fresh.py`, `fresh.py` and the folder `src/pkg`.\n")
+        self.assert_clean()
+
+    def test_a_bare_name_of_a_tracked_file_passes_in_git(self):
+        self.write("docs/parallax/pages/index.md", "# Home\n\nSee `core.py`.\n")
+        self.git("init", "-q")
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", "init")
+        self.assert_clean()
+
     def test_docs_relative_path_passes(self):
         self.write("docs/parallax/pages/agent-guide/map.md", "x\n")
         self.write("docs/parallax/pages/index.md", "`agent-guide/map.md`\n")
