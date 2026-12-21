@@ -1,3 +1,12 @@
+> [!IMPORTANT]
+> **This plugin moved.** It lives in [LuCazzola/skills](https://github.com/LuCazzola/skills/tree/main/parallax), with the other two of the set.
+> This repository gets no more updates. Install from the new one:
+>
+> ```
+> /plugin marketplace add LuCazzola/skills
+> /plugin install parallax@lucazzola
+> ```
+
 <p align="center"><img src="assets/logo.svg" alt="Parallax logo" width="110"></p>
 
 <h1 align="center">Parallax</h1>
