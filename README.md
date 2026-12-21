@@ -1,53 +1,51 @@
-<p align="center"><img src="assets/logo.svg" alt="Parallax logo" width="120"></p>
+<p align="center"><img src="assets/logo.svg" alt="Parallax logo" width="110"></p>
 
-# Parallax
+<h1 align="center">Parallax</h1>
 
-> **parallax**, *noun*: the effect by which the position of an object seems to change when it is
-> looked at from different positions.
-> ([Cambridge Dictionary](https://dictionary.cambridge.org/dictionary/english/parallax))
+<p align="center">
+<i><b>parallax</b>, noun: the effect by which the position of an object seems to change<br>
+when it is looked at from different positions.</i>
+</p>
 
-Docs for humans and agents that always follow the code.
+Parallax is a Claude Code plugin. It gives a repo docs for people and docs for agents, and moves
+them each time the code changes. Everything it builds is a file in `docs/parallax/`.
 
-## Your repo, seen from two positions
+## Two positions
 
-The object is your project, and it is seen from two positions. One is your agent's, working in
-the code and changing more of it than you can read. The other is yours: your understanding of what
-is going on, the picture you supervise through. Left alone, the two drift apart.
+Your project is seen from two positions. One is your agent's: it works in the code and changes
+more of it than you can read. The other is yours: the picture you supervise through. Left alone,
+the two drift apart.
 
-The moment your expectations are not met, when you think "that's not how I imagined it", is worth
-inspecting. It might be a stale page, a real bug, a design flaw, or a misunderstanding. Parallax is
-a Claude Code plugin that gives your repo docs that make those moments visible, and gives each one
-somewhere to go.
+The moment you think "that's not how I imagined it" is worth a look. It can be a stale page, a
+real bug, a design flaw or a misunderstanding. Parallax makes those moments visible and gives
+each one somewhere to go.
 
-## The hard rule
+## The one hard rule
 
-**The code is the oracle, docs follow, and neither implies correctness.**
+**The code is the oracle. Docs follow. Neither implies that the code is correct.**
 
-- When docs and code disagree, the page changes. No skill ever changes code to match a doc.
-- If the code is buggy, the docs describe the buggy behaviour. A strange behaviour written in
+- When docs and code disagree, the page changes. No skill changes code to match a doc.
+- If the code has a bug, the docs describe the behaviour with the bug. A strange behaviour in
   plain words is easier to question.
-- Docs are leads. Agents check a claim in the code before relying on it.
+- Docs are leads. An agent checks a claim in the code before it relies on it.
 
 ## Install
-
-```text
-/plugin install parallax --marketplace LuCazzola/parallax
-```
-
-If that form isn't available yet, use the two-step install:
 
 ```text
 /plugin marketplace add LuCazzola/parallax
 /plugin install parallax@parallax
 ```
 
-The automatic hook was tested on Claude Code 2.1.319.
-
 Then, in the repo you want to document:
 
 ```text
 /parallax:init
 ```
+
+It builds the docs, or ports yours after it shows you the mapping, and asks where to host them.
+Run it again after a plugin update: it shows what changed in the templates and replaces only what
+you accept. A file you changed is shown as a diff first, and no page is rewritten before you
+decide.
 
 Preview the docs at any time. This needs only Python:
 
@@ -57,78 +55,78 @@ python3 docs/parallax/tools/serve.py
 
 ## What you get
 
-Your repo's docs split by who reads them:
+Docs split by who reads them, as an MkDocs Material site with a dark mode and diagrams you can
+zoom:
 
 | Guide | For | Holds |
 |---|---|---|
-| **User Guide** | People supervising the system | Design decisions and their consequences, so you can check them against your own picture |
-| **Agent Guide** | Agents doing the work | Code map, recipes, testing, glossary |
+| **User Guide** | People who supervise the system | Design decisions and their consequences, to check against your own picture |
+| **Agent Guide** | Agents that do the work | Code map, recipes, testing, glossary |
 | **API** | Both | Reference generated from the code |
 
-Plus an MkDocs Material site with a dark mode and colour-coded, zoomable diagrams, and a docs
-check that needs no AI.
+A page of the User Guide can hold more than text. It declares a block in a few lines of YAML, and
+the site draws it with no library:
 
-The User Guide can show more than text and still pictures. A page declares a block in a few lines
-of YAML, and the site draws it with no library:
-
-- `flow` and `states`: steps or states the reader clicks, with variants to switch between.
-- `plot`: a rule of the code as a curve, with one slider.
-- `compare`: before and after under one slider. `tabs`: the same thing in two forms.
-- `media`: a clip or picture that a script of your repository makes.
+| Block | Shows |
+|---|---|
+| `flow`, `states` | Steps or states the reader clicks, with variants to switch between |
+| `plot` | A rule of the code as a curve, with one slider |
+| `compare`, `tabs` | Before and after under one slider; the same thing in two forms |
+| `media` | A clip or picture that a script of your repo makes |
 
 A page about a sequence is told as a story: the figure stays in view while you scroll, and the
-step you read lights up. The docs check validates each block and each path it cites.
-
-## After a plugin update
-
-Run `/parallax:init` again in a repository that has the docs. It compares each installed file with
-the plugin's templates and shows three lists: the same, changed by you, new or changed in the
-templates. It replaces only what you accept, shows a diff for a file you changed, and lists the
-pages that fall short of the current writing rules. No page is rewritten before you decide.
+step you read lights up. A docs check that needs no AI validates each block and each path a page
+cites.
 
 ## The skills
 
-| Skill | Runs | Does |
+| Skill | When | Does |
 |---|---|---|
-| `parallax:init` | Once, by you | Builds the docs, or ports yours after showing you the mapping. Asks where to host them |
-| `parallax:sync` | Automatically after code changes | Moves pages to what the code does now, with the smallest edit |
-| `parallax:dive` | When sync doubts something, or when you ask | Sends a read-only diver to ask whether what docs and code agree on looks like a bug. Also the whole-repo health check |
-| `parallax:gap` | When your picture differs from the docs | Reads the code and decides: stale doc, real issue, design flaw, or misunderstanding |
+| `parallax:init` | Once, and again after a plugin update | Builds or ports the docs, or updates an installed repo |
+| `parallax:sync` | After code changes, by itself | Moves pages to what the code does now, with the smallest edit |
+| `parallax:dive` | Sync doubts something, or you ask | A read-only diver asks whether what docs and code agree on looks like a bug. Also the whole-repo health check |
+| `parallax:gap` | Your picture differs from the docs | Reads the code and decides: stale doc, real issue, design flaw or misunderstanding |
 
-`sync` fires through a hook: when an agent finishes a turn in which code changed, it is sent to
-sync once per change. The hook says nothing when the docs changed with the code, and nothing in a
-session nobody watches (`claude -p`, a scheduled agent): there the agent's own instructions run the
-sync, and a reminder would replace the session's last message. What counts as code is every tracked
-file outside `docs/`, plus new files under a source root; the `code` key of `parallax.toml` narrows it. Every skill except `setup` applies only to repos with `docs/parallax/parallax.toml`,
-so nothing changes anywhere else.
+`sync` starts through a hook. When an agent ends a turn in which code changed, the hook sends it
+to sync, once for each change.
 
-## What setup changes in your repo
+- The hook says nothing when the docs changed with the code.
+- The hook says nothing in a session nobody watches (`claude -p`, a scheduled agent). There the
+  agent's own instructions run the sync.
+- Code is every tracked file outside `docs/`, plus new files under a source root. The `code` key
+  of `parallax.toml` narrows it.
+- Every skill except `init` applies only to a repo with `docs/parallax/parallax.toml`.
 
-Everything Parallax builds lives in `docs/parallax/`: the pages, the site config, the scripts and the
-settings. Your repo root stays as it was. Only two things sit outside that folder:
+## What lands in your repo
 
-- A short block in `CLAUDE.md`, between `parallax` markers, so agents without the plugin get the rule
-- `.github/workflows/docs.yml`, if you host with GitHub Actions
+```text
+docs/parallax/      the pages, the site config, the tools and parallax.toml
+CLAUDE.md           a short block between parallax markers, for agents without the plugin
+.github/workflows/docs.yml    only if you host with GitHub Actions
+```
 
-Reasons the agent inferred are marked "Inferred, not confirmed" until you confirm them.
-
-## Tickets moved out
-
-Up to 0.5.0 parallax also kept tickets. They now belong to
-[meridian](https://github.com/LuCazzola/meridian), a separate plugin for development rules and
-tickets. Parallax works without it: when `gap` or `dive` finds something worth keeping, it files
-it through meridian if the repo has it, and otherwise reports it to you. A repo set up with an
-older parallax keeps its ticket scripts until `meridian:init` moves them.
+The rest of the repo stays as it was. A reason the agent inferred is marked "Inferred, not
+confirmed" until you confirm it.
 
 ## Hosting
 
-Setup asks. GitHub Actions is recommended; local (`serve.py`, above) and your own host also work.
-On a private repo, Pages needs a paid plan, and the site is normally public unless you are on
-Enterprise, so setup warns you first.
+`init` asks. GitHub Actions is recommended; a local preview and your own host also work. On a
+private repo, GitHub Pages needs a paid plan and the site is public unless you are on Enterprise,
+so `init` warns you first.
+
+## The set
+
+Parallax is one of three plugins. Each works alone, and they use each other when a repo has them.
+
+- [meridian](https://github.com/LuCazzola/meridian): development rules and tickets. When `gap`
+  or `dive` finds something worth keeping, it files it through meridian; without meridian it
+  reports it to you. Up to 0.5.0 parallax kept tickets itself: `meridian:init` moves them.
+- [pulsar](https://lucazzola.github.io/pulsar/): agents that work on the repo while you sleep.
+  They start from these docs and keep them current.
 
 ## Requirements
 
-- Claude Code
+- Claude Code. The automatic hook was tested on 2.1.319
 - Python 3.11+ and `git` (below 3.11 the hook stays silent and the checks don't run)
 - `uv` is optional and speeds up the first preview; Docker is never required
 
